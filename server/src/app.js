@@ -5,34 +5,36 @@ import cookieParser from "cookie-parser";
 import morgan from "morgan";
 import mongoose from "mongoose";
 
+import config from "./config/index.js";
+import notFound from "./middlewares/notFound.middleware.js";
+import errorHandler from "./middlewares/error.middleware.js";
+
 const app = express();
 
 // Security headers
 app.use(helmet());
 
-// CORS configuration
+// CORS
 app.use(
   cors({
-    origin: process.env.CLIENT_URL,
+    origin: config.app.clientUrl,
     credentials: true,
   }),
 );
 
-// Parse incoming JSON
+// Request parsers
 app.use(express.json({ limit: "10kb" }));
-
-// Parse URL-encoded data
 app.use(express.urlencoded({ extended: true }));
 
-// Parse cookies
+// Cookies
 app.use(cookieParser());
 
-// HTTP request logging
-if (process.env.NODE_ENV === "development") {
+// Development logging
+if (config.app.isDevelopment) {
   app.use(morgan("dev"));
 }
 
-// Application liveness
+// Liveness check
 app.get("/api/v1/health/live", (req, res) => {
   res.status(200).json({
     success: true,
@@ -40,16 +42,22 @@ app.get("/api/v1/health/live", (req, res) => {
   });
 });
 
-// Database readiness
+// Database readiness check
 app.get("/api/v1/health/ready", (req, res) => {
-  const isDatabaseConnected = mongoose.connection.readyState === 1;
+  const isConnected = mongoose.connection.readyState === 1;
 
-  res.status(isDatabaseConnected ? 200 : 503).json({
-    success: isDatabaseConnected,
-    message: isDatabaseConnected
+  res.status(isConnected ? 200 : 503).json({
+    success: isConnected,
+    message: isConnected
       ? "StockFlow API and database are ready"
       : "Database connection is unavailable",
   });
 });
+
+// Unknown routes
+app.use(notFound);
+
+// Global error handler - always last
+app.use(errorHandler);
 
 export default app;
