@@ -1,4 +1,3 @@
-
 # StockFlow
 
 A multi-tenant Inventory & Order Management SaaS
