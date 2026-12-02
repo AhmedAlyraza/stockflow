@@ -1,25 +1,46 @@
 import dotenv from "dotenv";
 
-// Load environment variables before importing app
 dotenv.config();
+
+const { default: connectDatabase } = await import("./config/database.js");
 
 const { default: app } = await import("./app.js");
 
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
-  console.log(`StockFlow API running on http://localhost:${PORT}`);
-});
+const startServer = async () => {
+  try {
+    // Connect to MongoDB before accepting requests
+    await connectDatabase();
 
-// Graceful shutdown
-const shutdown = (signal) => {
-  console.log(`${signal} received. Closing server...`);
+    const server = app.listen(PORT, () => {
+      console.log(`StockFlow API running on http://localhost:${PORT}`);
+    });
 
-  server.close(() => {
-    console.log("HTTP server closed.");
-    process.exit(0);
-  });
+    const shutdown = (signal) => {
+      console.log(`${signal} received. Closing server...`);
+
+      server.close(async () => {
+        try {
+          const mongoose = await import("mongoose");
+
+          await mongoose.default.connection.close();
+
+          console.log("MongoDB connection closed.");
+          process.exit(0);
+        } catch (error) {
+          console.error("Shutdown error:", error.message);
+          process.exit(1);
+        }
+      });
+    };
+
+    process.on("SIGINT", () => shutdown("SIGINT"));
+    process.on("SIGTERM", () => shutdown("SIGTERM"));
+  } catch (error) {
+    console.error("Unable to start StockFlow:", error.message);
+    process.exit(1);
+  }
 };
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+startServer();

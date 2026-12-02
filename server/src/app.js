@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import morgan from "morgan";
+import mongoose from "mongoose";
 
 const app = express();
 
@@ -31,15 +32,23 @@ if (process.env.NODE_ENV === "development") {
   app.use(morgan("dev"));
 }
 
-// Health check
-app.get("/api/v1/health", (req, res) => {
+// Application liveness
+app.get("/api/v1/health/live", (req, res) => {
   res.status(200).json({
     success: true,
     message: "StockFlow API is running",
-    data: {
-      status: "healthy",
-      environment: process.env.NODE_ENV,
-    },
+  });
+});
+
+// Database readiness
+app.get("/api/v1/health/ready", (req, res) => {
+  const isDatabaseConnected = mongoose.connection.readyState === 1;
+
+  res.status(isDatabaseConnected ? 200 : 503).json({
+    success: isDatabaseConnected,
+    message: isDatabaseConnected
+      ? "StockFlow API and database are ready"
+      : "Database connection is unavailable",
   });
 });
 
