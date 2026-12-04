@@ -1,5 +1,5 @@
 import express from "express";
-import cors from "cors";
+// import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import morgan from "morgan";
@@ -9,6 +9,7 @@ import config from "./config/index.js";
 import apiRouter from "./routes/api.routes.js";
 import notFound from "./middlewares/notFound.middleware.js";
 import errorHandler from "./middlewares/error.middleware.js";
+import corsMiddleware from "./config/cors.js";
 
 const app = express();
 
@@ -16,12 +17,7 @@ const app = express();
 app.use(helmet());
 
 // CORS
-app.use(
-  cors({
-    origin: config.app.clientUrl,
-    credentials: true,
-  }),
-);
+app.use(corsMiddleware);
 
 // Request parsers
 app.use(express.json({ limit: "10kb" }));

@@ -14,6 +14,7 @@ import OrganizationSelectionPage from "../../features/organizations/pages/Organi
 import ProductsPage from "../../features/products/pages/ProductsPage";
 import InventoryPage from "../../features/inventory/pages/InventoryPage";
 import PurchaseOrdersPage from "../../features/purchase-orders/pages/PurchaseOrdersPage";
+import ApiTestPage from "../../features/dashboard/pages/ApiTestPage";
 
 const router = createBrowserRouter([
   {
@@ -21,6 +22,7 @@ const router = createBrowserRouter([
     children: [
       {
         element: <AuthLayout />,
+        
         children: [
           { path: "/login", element: <LoginPage /> },
           { path: "/register", element: <RegisterPage /> },
@@ -49,6 +51,10 @@ const router = createBrowserRouter([
               {
                 path: "/purchase-orders",
                 element: <PurchaseOrdersPage />,
+              },
+              {
+                path: "/api-test",
+                element: <ApiTestPage />,
               },
             ],
           },
