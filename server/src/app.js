@@ -6,6 +6,7 @@ import morgan from "morgan";
 import mongoose from "mongoose";
 
 import config from "./config/index.js";
+import apiRouter from "./routes/api.routes.js";
 import notFound from "./middlewares/notFound.middleware.js";
 import errorHandler from "./middlewares/error.middleware.js";
 
@@ -53,6 +54,9 @@ app.get("/api/v1/health/ready", (req, res) => {
       : "Database connection is unavailable",
   });
 });
+
+// Versioned API
+app.use("/api/v1", apiRouter);
 
 // Unknown routes
 app.use(notFound);
