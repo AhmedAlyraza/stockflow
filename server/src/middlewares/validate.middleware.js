@@ -1,10 +1,7 @@
-export const validate = (schema) => {
+
+export const validate = (bodySchema) => {
   return (req, res, next) => {
-    const result = schema.safeParse({
-      body: req.body,
-      params: req.params,
-      query: req.query,
-    });
+    const result = bodySchema.safeParse(req.body);
 
     if (!result.success) {
       const errors = result.error.issues.map((issue) => ({
@@ -19,7 +16,10 @@ export const validate = (schema) => {
       });
     }
 
-    req.validated = result.data;
+    req.validated = {
+      ...req.validated,
+      body: result.data,
+    };
 
     next();
   };

@@ -1,5 +1,7 @@
+
 import { Router } from "express";
-import productRouter from "../modules/products/product.routes.js";
+
+import authRoutes from "../modules/auth/auth.routes.js";
 
 const router = Router();
 
@@ -7,10 +9,9 @@ router.get("/", (req, res) => {
   res.status(200).json({
     success: true,
     message: "StockFlow API v1",
-    version: "1.0.0",
   });
 });
 
-router.use("/products", productRouter);
+router.use("/auth", authRoutes);
 
 export default router;
