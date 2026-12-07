@@ -1,5 +1,5 @@
-
 import {
+  registerUser,
   loginUser,
   refreshUserSession,
   logoutUser,
@@ -7,6 +7,14 @@ import {
   getUserSessions,
   revokeUserSession,
 } from "./auth.service.js";
+
+import {
+  requestPasswordReset,
+  resetPassword,
+  changePassword,
+  sendEmailVerification,
+  verifyEmail,
+} from "./account-security.service.js";
 
 import config from "../../config/index.js";
 
@@ -35,8 +43,6 @@ const clearRefreshCookie = (res) => {
 
 export const register = async (req, res, next) => {
   try {
-    const { registerUser } = await import("./auth.service.js");
-
     const result = await registerUser(req.validated.body, req);
 
     setRefreshCookie(res, result.refreshToken);
@@ -96,7 +102,7 @@ export const refresh = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
-    await logoutUser(req.session._id, req.user.id);
+    await logoutUser(req.session.id, req.user.id);
 
     clearRefreshCookie(res);
 
@@ -150,6 +156,77 @@ export const revokeSession = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Session revoked successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const result = await requestPasswordReset(
+      req.validated.body.email
+    );
+
+    return res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetPasswordController = async (req, res, next) => {
+  try {
+    const result = await resetPassword(req.validated.body);
+
+    return res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const changePasswordController = async (req, res, next) => {
+  try {
+    const result = await changePassword({
+      ...req.validated.body,
+      userId: req.user.id,
+      currentSessionId: req.session.id,
+    });
+
+    return res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendVerificationEmail = async (req, res, next) => {
+  try {
+    const result = await sendEmailVerification(req.user.id);
+
+    return res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const verifyEmailController = async (req, res, next) => {
+  try {
+    const result = await verifyEmail(req.validated.body.token);
+
+    return res.status(200).json({
+      success: true,
+      ...result,
     });
   } catch (error) {
     next(error);

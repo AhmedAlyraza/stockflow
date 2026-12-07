@@ -1,0 +1,51 @@
+import mongoose from "mongoose";
+
+const emailVerificationTokenSchema = new mongoose.Schema(
+  {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+
+    tokenHash: {
+      type: String,
+      required: true,
+      select: false,
+    },
+
+    expiresAt: {
+      type: Date,
+      required: true,
+    },
+
+    usedAt: {
+      type: Date,
+      default: null,
+    },
+  },
+  {
+    timestamps: true,
+    versionKey: false,
+  }
+);
+
+// Find verification tokens belonging to a user.
+emailVerificationTokenSchema.index({
+  userId: 1,
+  createdAt: -1,
+});
+
+// Automatically remove expired tokens.
+emailVerificationTokenSchema.index(
+  { expiresAt: 1 },
+  { expireAfterSeconds: 0 }
+);
+
+const EmailVerificationToken = mongoose.model(
+  "EmailVerificationToken",
+  emailVerificationTokenSchema
+);
+
+export default EmailVerificationToken;

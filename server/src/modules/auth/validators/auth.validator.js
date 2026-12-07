@@ -50,15 +50,18 @@ export const forgotPasswordSchema = z
 
 export const resetPasswordSchema = z
   .object({
-    token: z.string().min(1, "Reset token is required"),
+    token: z
+      .string()
+      .min(32, "Invalid reset token")
+      .max(512, "Invalid reset token"),
 
     newPassword: passwordSchema,
 
-    confirmPassword: z.string(),
+    confirmPassword: passwordSchema,
   })
   .strict()
   .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords do not match",
+    message: "Passwords do not match.",
     path: ["confirmPassword"],
   });
 
@@ -71,21 +74,24 @@ export const changePasswordSchema = z
 
     newPassword: passwordSchema,
 
-    confirmPassword: z.string(),
+    confirmPassword: passwordSchema,
   })
   .strict()
   .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords do not match",
+    message: "Passwords do not match.",
     path: ["confirmPassword"],
   })
   .refine((data) => data.currentPassword !== data.newPassword, {
-    message: "New password must differ from current password",
+    message: "New password must be different from current password.",
     path: ["newPassword"],
   });
 
 export const verifyEmailSchema = z
   .object({
-    token: z.string().min(1, "Verification token is required"),
+    token: z
+      .string()
+      .min(32, "Invalid verification token")
+      .max(512, "Invalid verification token"),
   })
   .strict();
 
