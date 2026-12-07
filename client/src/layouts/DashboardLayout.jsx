@@ -1,15 +1,50 @@
-import { Outlet } from "react-router-dom";
+import { NavLink, Outlet } from "react-router-dom";
+
+const navLinkClass = ({ isActive }) =>
+  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    isActive
+      ? "bg-cyan-50 text-cyan-700"
+      : "text-slate-600 hover:bg-slate-100"
+  }`;
 
 function DashboardLayout() {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
       <header className="border-b bg-white px-6 py-4">
         <h1 className="text-xl font-bold text-gray-900">StockFlow</h1>
       </header>
 
-      <main className="p-6">
-        <Outlet />
-      </main>
+      <div className="flex flex-1">
+        <aside className="w-64 border-r bg-white p-4">
+          <nav className="space-y-1">
+            <NavLink to="/dashboard" className={navLinkClass}>
+              Dashboard
+            </NavLink>
+            <NavLink to="/products" className={navLinkClass}>
+              Products
+            </NavLink>
+            <NavLink to="/inventory" className={navLinkClass}>
+              Inventory
+            </NavLink>
+            <NavLink to="/purchase-orders" className={navLinkClass}>
+              Purchase Orders
+            </NavLink>
+
+            <div className="pt-4 mt-4 border-t border-slate-200">
+              <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Settings
+              </p>
+              <NavLink to="/settings/security" className={navLinkClass}>
+                Account Security
+              </NavLink>
+            </div>
+          </nav>
+        </aside>
+
+        <main className="flex-1 p-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

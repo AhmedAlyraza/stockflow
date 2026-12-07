@@ -29,18 +29,11 @@ import {
 } from "../../config/cookie.js";
 
 const setRefreshCookie = (res, token) => {
-  res.cookie(
-    refreshCookieName,
-    token,
-    refreshCookieOptions
-  );
+  res.cookie(refreshCookieName, token, refreshCookieOptions);
 };
 
 const clearRefreshCookie = (res) => {
-  res.clearCookie(
-    refreshCookieName,
-    clearRefreshCookieOptions
-  );
+  res.clearCookie(refreshCookieName, clearRefreshCookieOptions);
 };
 
 const clearCsrfCookie = (res) => {
@@ -73,6 +66,7 @@ export const getMe = async (req, res) => {
       isEmailVerified: req.user.isEmailVerified,
       status: req.user.status,
     },
+    currentSessionId: req.session._id,
   });
 };
 
@@ -185,10 +179,7 @@ export const getSessions = async (req, res, next) => {
 
 export const revokeSession = async (req, res, next) => {
   try {
-    await revokeUserSession(
-      req.params.sessionId,
-      req.user.id
-    );
+    await revokeUserSession(req.params.sessionId, req.user.id);
 
     return res.status(200).json({
       success: true,
@@ -201,9 +192,7 @@ export const revokeSession = async (req, res, next) => {
 
 export const forgotPassword = async (req, res, next) => {
   try {
-    const result = await requestPasswordReset(
-      req.validated.body.email
-    );
+    const result = await requestPasswordReset(req.validated.body.email);
 
     return res.status(200).json({
       success: true,

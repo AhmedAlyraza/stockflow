@@ -9,6 +9,7 @@ import {
 const initialState = {
   user: null,
   accessToken: null,
+  currentSessionId: null,
   status: "idle",
   isAuthenticated: false,
   error: null,
@@ -64,6 +65,7 @@ export const bootstrapAuth = createAsyncThunk(
       return {
         accessToken: token,
         user: response.user,
+        currentSessionId: response.currentSessionId || null,
       };
     } catch (error) {
       setAccessToken(null);
@@ -108,9 +110,17 @@ const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
+    setCredentials(state, action) {
+      state.user = action.payload.user || state.user;
+      state.accessToken = action.payload.accessToken || state.accessToken;
+      state.currentSessionId = action.payload.currentSessionId || null;
+      state.isAuthenticated = true;
+      state.status = "authenticated";
+    },
     clearAuth(state) {
       state.user = null;
       state.accessToken = null;
+      state.currentSessionId = null;
       state.isAuthenticated = false;
       state.status = "unauthenticated";
       state.error = null;
@@ -132,11 +142,13 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
         state.user = action.payload.user;
         state.accessToken = action.payload.accessToken;
+        state.currentSessionId = action.payload.currentSessionId || null;
         state.error = null;
       })
       .addCase(login.rejected, (state, action) => {
         state.status = "unauthenticated";
         state.isAuthenticated = false;
+        state.currentSessionId = null;
         state.error = action.payload || "Login failed";
       })
       // Register
@@ -149,14 +161,16 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
         state.user = action.payload.user;
         state.accessToken = action.payload.accessToken;
+        state.currentSessionId = action.payload.currentSessionId || null;
         state.error = null;
       })
       .addCase(register.rejected, (state, action) => {
         state.status = "unauthenticated";
         state.isAuthenticated = false;
+        state.currentSessionId = null;
         state.error = action.payload || "Registration failed";
       })
-      // Bootstrap (Page reload session restore)
+      // Bootstrap
       .addCase(bootstrapAuth.pending, (state) => {
         state.status = "loading";
       })
@@ -165,6 +179,7 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
         state.user = action.payload.user;
         state.accessToken = action.payload.accessToken;
+        state.currentSessionId = action.payload.currentSessionId || null;
         state.error = null;
       })
       .addCase(bootstrapAuth.rejected, (state) => {
@@ -172,6 +187,7 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
         state.user = null;
         state.accessToken = null;
+        state.currentSessionId = null;
       })
       // Logout & Logout All
       .addCase(logout.fulfilled, (state) => {
@@ -179,6 +195,7 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
         state.user = null;
         state.accessToken = null;
+        state.currentSessionId = null;
         state.error = null;
       })
       .addCase(logout.rejected, (state) => {
@@ -186,12 +203,14 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
         state.user = null;
         state.accessToken = null;
+        state.currentSessionId = null;
       })
       .addCase(logoutAll.fulfilled, (state) => {
         state.status = "unauthenticated";
         state.isAuthenticated = false;
         state.user = null;
         state.accessToken = null;
+        state.currentSessionId = null;
         state.error = null;
       })
       .addCase(logoutAll.rejected, (state) => {
@@ -199,10 +218,10 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
         state.user = null;
         state.accessToken = null;
+        state.currentSessionId = null;
       });
   },
 });
 
-export const { clearAuth, clearAuthError } = authSlice.actions;
+export const { setCredentials, clearAuth, clearAuthError } = authSlice.actions;
 export default authSlice.reducer;
-

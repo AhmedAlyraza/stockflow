@@ -9,6 +9,11 @@ import DashboardLayout from "../../layouts/DashboardLayout";
 
 import LoginPage from "../../features/auth/pages/LoginPage";
 import RegisterPage from "../../features/auth/pages/RegisterPage";
+import ForgotPasswordPage from "../../features/auth/pages/ForgotPasswordPage";
+import ResetPasswordPage from "../../features/auth/pages/ResetPasswordPage";
+import VerifyEmailPage from "../../features/auth/pages/VerifyEmailPage";
+import AccountSecurityPage from "../../features/auth/pages/AccountSecurityPage";
+
 import DashboardPage from "../../features/dashboard/pages/DashboardPage";
 import OrganizationSelectionPage from "../../features/organizations/pages/OrganizationSelectionPage";
 import ProductsPage from "../../features/products/pages/ProductsPage";
@@ -22,12 +27,20 @@ const router = createBrowserRouter([
     children: [
       {
         element: <AuthLayout />,
-
         children: [
           { path: "/login", element: <LoginPage /> },
           { path: "/register", element: <RegisterPage /> },
+          { path: "/forgot-password", element: <ForgotPasswordPage /> },
+          { path: "/reset-password", element: <ResetPasswordPage /> },
         ],
       },
+    ],
+  },
+
+  {
+    element: <AuthLayout />,
+    children: [
+      { path: "/verify-email", element: <VerifyEmailPage /> },
     ],
   },
 
@@ -51,6 +64,10 @@ const router = createBrowserRouter([
               {
                 path: "/purchase-orders",
                 element: <PurchaseOrdersPage />,
+              },
+              {
+                path: "/settings/security",
+                element: <AccountSecurityPage />,
               },
               {
                 path: "/api-test",
