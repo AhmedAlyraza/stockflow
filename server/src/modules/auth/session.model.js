@@ -53,6 +53,11 @@ const sessionSchema = new mongoose.Schema(
   }
 );
 
+sessionSchema.index(
+  { refreshTokenHash: 1 },
+  { unique: true }
+);
+
 // Find sessions belonging to a user.
 sessionSchema.index({
   userId: 1,
