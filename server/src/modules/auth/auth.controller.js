@@ -16,29 +16,49 @@ import {
   verifyEmail,
 } from "./account-security.service.js";
 
-import config from "../../config/index.js";
+import {
+  csrfCookieName,
+  csrfCookieOptions,
+  generateCsrfToken,
+} from "./csrf.js";
 
-const cookieOptions = {
-  httpOnly: true,
-  secure: config.app.isProduction,
-  sameSite: "lax",
-  path: "/api/v1/auth",
-};
+import {
+  refreshCookieName,
+  refreshCookieOptions,
+  clearRefreshCookieOptions,
+} from "../../config/cookie.js";
 
-const setRefreshCookie = (res, refreshToken) => {
-  res.cookie("refreshToken", refreshToken, {
-    ...cookieOptions,
-    maxAge:
-      config.auth.refreshTokenExpiresInDays *
-      24 *
-      60 *
-      60 *
-      1000,
-  });
+const setRefreshCookie = (res, token) => {
+  res.cookie(
+    refreshCookieName,
+    token,
+    refreshCookieOptions
+  );
 };
 
 const clearRefreshCookie = (res) => {
-  res.clearCookie("refreshToken", cookieOptions);
+  res.clearCookie(
+    refreshCookieName,
+    clearRefreshCookieOptions
+  );
+};
+
+const clearCsrfCookie = (res) => {
+  res.clearCookie(csrfCookieName, {
+    ...csrfCookieOptions,
+    maxAge: undefined,
+  });
+};
+
+export const getCsrfToken = (req, res) => {
+  const token = generateCsrfToken();
+
+  res.cookie(csrfCookieName, token, csrfCookieOptions);
+
+  return res.status(200).json({
+    success: true,
+    csrfToken: token,
+  });
 };
 
 export const register = async (req, res, next) => {
@@ -81,9 +101,9 @@ export const login = async (req, res, next) => {
 
 export const refresh = async (req, res, next) => {
   try {
-    const result = await refreshUserSession(
-      req.cookies?.refreshToken
-    );
+    const refreshToken = req.cookies?.[refreshCookieName];
+
+    const result = await refreshUserSession(refreshToken);
 
     setRefreshCookie(res, result.refreshToken);
 
@@ -102,9 +122,10 @@ export const refresh = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
-    await logoutUser(req.session.id, req.user.id);
+    await logoutUser(req.session._id, req.user.id);
 
     clearRefreshCookie(res);
+    clearCsrfCookie(res);
 
     return res.status(200).json({
       success: true,
@@ -120,6 +141,7 @@ export const logoutAll = async (req, res, next) => {
     await logoutAllUserSessions(req.user.id);
 
     clearRefreshCookie(res);
+    clearCsrfCookie(res);
 
     return res.status(200).json({
       success: true,
@@ -181,6 +203,9 @@ export const resetPasswordController = async (req, res, next) => {
   try {
     const result = await resetPassword(req.validated.body);
 
+    clearRefreshCookie(res);
+    clearCsrfCookie(res);
+
     return res.status(200).json({
       success: true,
       ...result,
@@ -194,8 +219,8 @@ export const changePasswordController = async (req, res, next) => {
   try {
     const result = await changePassword({
       ...req.validated.body,
-      userId: req.user.id,
-      currentSessionId: req.session.id,
+      userId: req.user._id,
+      currentSessionId: req.session._id,
     });
 
     return res.status(200).json({
@@ -209,7 +234,7 @@ export const changePasswordController = async (req, res, next) => {
 
 export const resendVerificationEmail = async (req, res, next) => {
   try {
-    const result = await sendEmailVerification(req.user.id);
+    const result = await sendEmailVerification(req.user._id);
 
     return res.status(200).json({
       success: true,

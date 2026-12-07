@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import {
+  getCsrfToken,
   register,
   login,
   refresh,
@@ -16,8 +17,13 @@ import {
 } from "./auth.controller.js";
 
 import { authenticate } from "./auth.middleware.js";
-
+import { csrfMiddleware } from "./csrf.js";
 import { validate } from "../../middlewares/validate.middleware.js";
+import {
+  authRateLimiter,
+  passwordResetRateLimiter,
+  verificationRateLimiter,
+} from "../../middlewares/rate-limit.middleware.js";
 
 import {
   registerSchema,
@@ -31,28 +37,33 @@ import {
 const router = Router();
 
 // Public authentication routes
-router.post("/register", validate(registerSchema), register);
+router.get("/csrf", getCsrfToken);
 
-router.post("/login", validate(loginSchema), login);
+router.post("/register", authRateLimiter, validate(registerSchema), register);
 
-router.post("/refresh", refresh);
+router.post("/login", authRateLimiter, validate(loginSchema), login);
+
+router.post("/refresh", csrfMiddleware, refresh);
 
 router.post(
   "/forgot-password",
+  passwordResetRateLimiter,
   validate(forgotPasswordSchema),
-  forgotPassword
+  forgotPassword,
 );
 
 router.post(
   "/reset-password",
+  passwordResetRateLimiter,
   validate(resetPasswordSchema),
-  resetPasswordController
+  resetPasswordController,
 );
 
 router.post(
   "/verify-email",
+  verificationRateLimiter,
   validate(verifyEmailSchema),
-  verifyEmailController
+  verifyEmailController,
 );
 
 // Protected authentication routes
@@ -62,23 +73,20 @@ router.post("/logout-all", authenticate, logoutAll);
 
 router.get("/sessions", authenticate, getSessions);
 
-router.delete(
-  "/sessions/:sessionId",
-  authenticate,
-  revokeSession
-);
+router.delete("/sessions/:sessionId", authenticate, revokeSession);
 
 router.post(
   "/change-password",
   authenticate,
   validate(changePasswordSchema),
-  changePasswordController
+  changePasswordController,
 );
 
 router.post(
   "/resend-verification",
+  verificationRateLimiter,
   authenticate,
-  resendVerificationEmail
+  resendVerificationEmail,
 );
 
 export default router;

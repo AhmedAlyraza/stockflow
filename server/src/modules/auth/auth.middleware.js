@@ -53,6 +53,7 @@ export const authenticate = async (req, res, next) => {
 
     req.user = {
       id: user._id,
+      _id: user._id,
       name: user.name,
       email: user.email,
       platformRole: user.platformRole,
@@ -62,9 +63,17 @@ export const authenticate = async (req, res, next) => {
 
     next();
   } catch (error) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid or expired access token",
-    });
+    if (
+      error.name === "TokenExpiredError" ||
+      error.name === "JsonWebTokenError" ||
+      error.name === "NotBeforeError"
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication token is invalid or expired.",
+      });
+    }
+
+    return next(error);
   }
 };

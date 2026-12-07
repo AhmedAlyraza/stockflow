@@ -1,10 +1,6 @@
 export const sendSuccess = (
   res,
-  {
-    statusCode = 200,
-    message = "Request successful",
-    data = null,
-  } = {},
+  { statusCode = 200, message = "Request successful", data = null } = {},
 ) => {
   return res.status(statusCode).json({
     success: true,
@@ -15,10 +11,7 @@ export const sendSuccess = (
 
 export const sendCreated = (
   res,
-  {
-    message = "Resource created successfully",
-    data = null,
-  } = {},
+  { message = "Resource created successfully", data = null } = {},
 ) => {
   return sendSuccess(res, {
     statusCode: 201,

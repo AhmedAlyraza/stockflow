@@ -7,9 +7,7 @@ export const getPagination = (query = {}) => {
   const limitValue = Number(query.limit);
 
   const page =
-    Number.isInteger(pageValue) && pageValue > 0
-      ? pageValue
-      : DEFAULT_PAGE;
+    Number.isInteger(pageValue) && pageValue > 0 ? pageValue : DEFAULT_PAGE;
 
   const limit =
     Number.isInteger(limitValue) && limitValue > 0
@@ -23,11 +21,7 @@ export const getPagination = (query = {}) => {
   };
 };
 
-export const getPaginationMetadata = ({
-  page,
-  limit,
-  total,
-}) => {
+export const getPaginationMetadata = ({ page, limit, total }) => {
   return {
     page,
     limit,

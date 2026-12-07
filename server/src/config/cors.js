@@ -1,9 +1,7 @@
 import cors from "cors";
 import config from "./index.js";
 
-const allowedOrigins = [
-  config.app.clientUrl,
-];
+const allowedOrigins = [config.app.clientUrl];
 
 export const corsOptions = {
   origin(origin, callback) {
@@ -18,14 +16,7 @@ export const corsOptions = {
 
   credentials: true,
 
-  methods: [
-    "GET",
-    "POST",
-    "PUT",
-    "PATCH",
-    "DELETE",
-    "OPTIONS",
-  ],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 
   allowedHeaders: [
     "Content-Type",
