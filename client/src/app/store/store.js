@@ -1,11 +1,18 @@
 import { configureStore } from "@reduxjs/toolkit";
-
-import authReducer from "../../features/auth/authSlice";
-import organizationReducer from "../../features/organizations/organizationSlice";
+import authReducer, { clearAuth } from "../../features/auth/auth.slice";
+import {
+  setAuthenticationFailureHandler,
+  setAccessToken,
+} from "../../lib/api/axios";
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
-    organization: organizationReducer,
   },
 });
+
+setAuthenticationFailureHandler(() => {
+  setAccessToken(null);
+  store.dispatch(clearAuth());
+});
+

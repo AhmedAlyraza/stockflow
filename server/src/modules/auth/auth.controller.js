@@ -61,6 +61,21 @@ export const getCsrfToken = (req, res) => {
   });
 };
 
+export const getMe = async (req, res) => {
+  return res.status(200).json({
+    success: true,
+    user: {
+      id: req.user._id,
+      name: req.user.name,
+      email: req.user.email,
+      avatarUrl: req.user.avatarUrl,
+      platformRole: req.user.platformRole,
+      isEmailVerified: req.user.isEmailVerified,
+      status: req.user.status,
+    },
+  });
+};
+
 export const register = async (req, res, next) => {
   try {
     const result = await registerUser(req.validated.body, req);

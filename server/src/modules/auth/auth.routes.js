@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import {
   getCsrfToken,
+  getMe,
   register,
   login,
   refresh,
@@ -67,6 +68,8 @@ router.post(
 );
 
 // Protected authentication routes
+router.get("/me", authenticate, getMe);
+
 router.post("/logout", authenticate, logout);
 
 router.post("/logout-all", authenticate, logoutAll);

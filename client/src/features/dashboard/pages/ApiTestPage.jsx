@@ -43,11 +43,7 @@ function ApiTestPage() {
         </pre>
       )}
 
-      {error && (
-        <p className="text-red-600">
-          {error}
-        </p>
-      )}
+      {error && <p className="text-red-600">{error}</p>}
     </div>
   );
 }

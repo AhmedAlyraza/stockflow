@@ -24,10 +24,7 @@ const organizationSlice = createSlice({
   },
 });
 
-export const {
-  setCurrentOrganization,
-  setMemberships,
-  clearOrganization,
-} = organizationSlice.actions;
+export const { setCurrentOrganization, setMemberships, clearOrganization } =
+  organizationSlice.actions;
 
 export default organizationSlice.reducer;
