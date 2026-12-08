@@ -1,26 +1,41 @@
+import AppError from "../utils/AppError.js";
 
-export const validate = (bodySchema) => {
+export function validate(schemas = {}) {
   return (req, res, next) => {
-    const result = bodySchema.safeParse(req.body);
+    try {
+      const validated = {
+        body: req.body,
+        query: req.query,
+        params: req.params,
+      };
 
-    if (!result.success) {
-      const errors = result.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      }));
+      for (const key of ["body", "query", "params"]) {
+        if (!schemas[key]) continue;
 
-      return res.status(422).json({
-        success: false,
-        message: "Validation failed",
-        errors,
-      });
+        const result = schemas[key].safeParse(req[key]);
+
+        if (!result.success) {
+          const message = result.error.issues
+            .map((issue) => {
+              const path = issue.path.join(".");
+              return path ? `${path}: ${issue.message}` : issue.message;
+            })
+            .join(", ");
+
+          return next(new AppError(message, 400));
+        }
+
+        validated[key] = result.data;
+      }
+
+      req.validated = {
+        ...(req.validated || {}),
+        ...validated,
+      };
+
+      next();
+    } catch (error) {
+      next(error);
     }
-
-    req.validated = {
-      ...req.validated,
-      body: result.data,
-    };
-
-    next();
   };
-};
+}

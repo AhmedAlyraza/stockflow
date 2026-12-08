@@ -1,4 +1,3 @@
-
 import User from "../../src/modules/users/user.model.js";
 import Organization from "../../src/modules/organizations/organization.model.js";
 import Membership from "../../src/modules/memberships/membership.model.js";
@@ -14,7 +13,7 @@ import { generateAccessToken } from "../../src/utils/jwt.js";
 
 export const createTestUser = async ({
   name = "Test User",
-  email = `user-${Date.now()}-${Math.random()}@example.com`,
+  email = `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`,
   status = "active",
   platformRole = "user",
 } = {}) => {
@@ -32,7 +31,7 @@ export const createTestUser = async ({
 
 export const createTestOrganization = async ({
   name = "Test Organization",
-  slug = `test-org-${Date.now()}-${Math.random()}`,
+  slug = `test-org-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
   createdBy,
   status = "active",
 } = {}) => {

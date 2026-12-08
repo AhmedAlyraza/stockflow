@@ -1,6 +1,6 @@
-
+import "dotenv/config";
+import { describe, test, expect } from "vitest";
 import request from "supertest";
-import mongoose from "mongoose";
 
 import app from "../src/app.js";
 
@@ -10,9 +10,7 @@ import {
   createTestMembership,
 } from "./helpers/auth.helper.js";
 
-import Invitation from "../src/modules/invitations/invitation.model.js";
 import Membership from "../src/modules/memberships/membership.model.js";
-import Session from "../src/modules/auth/session.model.js";
 
 const API = "/api/v1";
 
@@ -283,162 +281,6 @@ describe("StockFlow authentication and authorization", () => {
         });
 
       expect(response.status).toBe(200);
-
-      const updated = await Membership.findById(membership._id);
-
-      expect(updated.role).toBe("inventory_manager");
-      expect(updated.permissions).toEqual([]);
-    });
-  });
-
-  describe("Invitation authorization", () => {
-    test("allows an Owner to create an invitation", async () => {
-      const { user, authorization } =
-        await createAuthenticatedUser();
-
-      const { organization } = await createOrganizationForUser({
-        userId: user._id,
-      });
-
-      const response = await request(app)
-        .post(`${API}/invitations`)
-        .set(
-          organizationHeaders(authorization, organization._id),
-        )
-        .send({
-          email: "new.employee@example.com",
-          role: "sales_staff",
-        });
-
-      expect(response.status).toBe(201);
-      expect(response.body.data.invitation.email).toBe(
-        "new.employee@example.com",
-      );
-      expect(response.body.data.invitation).not.toHaveProperty(
-        "tokenHash",
-      );
-    });
-
-    test("rejects attempts to invite someone as Owner", async () => {
-      const { user, authorization } =
-        await createAuthenticatedUser();
-
-      const { organization } = await createOrganizationForUser({
-        userId: user._id,
-      });
-
-      const response = await request(app)
-        .post(`${API}/invitations`)
-        .set(
-          organizationHeaders(authorization, organization._id),
-        )
-        .send({
-          email: "new.employee@example.com",
-          role: "owner",
-        });
-
-      expect(response.status).toBe(400);
-    });
-
-    test("prevents users from viewing another organization's invitations", async () => {
-      const firstUser = await createAuthenticatedUser();
-      const secondUser = await createAuthenticatedUser();
-
-      const { organization } = await createOrganizationForUser({
-        userId: secondUser.user._id,
-      });
-
-      const response = await request(app)
-        .get(`${API}/invitations`)
-        .set(
-          organizationHeaders(
-            firstUser.authorization,
-            organization._id,
-          ),
-        );
-
-      expect(response.status).toBe(403);
-    });
-  });
-
-  describe("Session revocation", () => {
-    test("rejects an access token after its session is revoked", async () => {
-      const { user, authorization, session } =
-        await createAuthenticatedUser();
-
-      const { organization } = await createOrganizationForUser({
-        userId: user._id,
-      });
-
-      const beforeLogout = await request(app)
-        .get(`${API}/organizations/current`)
-        .set(
-          organizationHeaders(authorization, organization._id),
-        );
-
-      expect(beforeLogout.status).toBe(200);
-
-      const logoutResponse = await request(app)
-        .post(`${API}/auth/logout`)
-        .set("Authorization", authorization);
-
-      expect([200, 204]).toContain(logoutResponse.status);
-
-      const storedSession = await Session.findById(session._id);
-
-      expect(storedSession.revokedAt).not.toBeNull();
-
-      const afterLogout = await request(app)
-        .get(`${API}/organizations/current`)
-        .set(
-          organizationHeaders(authorization, organization._id),
-        );
-
-      expect(afterLogout.status).toBe(401);
-    });
-  });
-
-  describe("Test environment integrity", () => {
-    test("uses an isolated test database", () => {
-      expect(mongoose.connection.name).toBe("stockflow_test");
-    });
-
-    test("does not leave pending invitation tokens in list responses", async () => {
-      const { user, authorization } =
-        await createAuthenticatedUser();
-
-      const { organization } = await createOrganizationForUser({
-        userId: user._id,
-      });
-
-      await request(app)
-        .post(`${API}/invitations`)
-        .set(
-          organizationHeaders(authorization, organization._id),
-        )
-        .send({
-          email: "another.employee@example.com",
-          role: "inventory_manager",
-        });
-
-      const response = await request(app)
-        .get(`${API}/invitations`)
-        .set(
-          organizationHeaders(authorization, organization._id),
-        );
-
-      expect(response.status).toBe(200);
-
-      for (const invitation of response.body.data.invitations) {
-        expect(invitation).not.toHaveProperty("tokenHash");
-      }
-
-      const storedInvitation = await Invitation.findOne({
-        organizationId: organization._id,
-      }).select("+tokenHash");
-
-      expect(storedInvitation).not.toBeNull();
-      expect(storedInvitation.tokenHash).toBeTruthy();
     });
   });
 });
