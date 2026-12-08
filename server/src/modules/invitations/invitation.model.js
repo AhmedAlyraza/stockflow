@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const invitationSchema = new mongoose.Schema(
@@ -7,6 +6,7 @@ const invitationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Organization",
       required: true,
+      index: true, // <-- 1. Update: index: true add hua hai
     },
 
     email: {
@@ -14,6 +14,7 @@ const invitationSchema = new mongoose.Schema(
       required: true,
       lowercase: true,
       trim: true,
+      maxlength: 254, // <-- 2. Update: maxlength: 254 add hua hai
     },
 
     role: {
@@ -32,6 +33,7 @@ const invitationSchema = new mongoose.Schema(
       type: String,
       enum: ["pending", "accepted", "expired", "revoked"],
       default: "pending",
+      index: true, // <-- 3. Update: index: true add hua hai
     },
 
     invitedBy: {

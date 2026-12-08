@@ -29,3 +29,25 @@ export const sendEmailVerificationEmail = async ({ email, token }) => {
 
   logDevelopmentEmail("email verification", email, url);
 };
+
+export const sendInvitationEmail = async ({
+  email,
+  organizationName,
+  inviterName,
+  invitationUrl,
+  expiresAt,
+}) => {
+  if (env.NODE_ENV !== "development") {
+    // Connect your production email provider here.
+    // Do not silently pretend an email was sent.
+    throw new Error("Production invitation email provider is not configured.");
+  }
+
+  console.info("\n========== STOCKFLOW INVITATION ==========");
+  console.info("Recipient:", email);
+  console.info("Organization:", organizationName);
+  console.info("Invited by:", inviterName);
+  console.info("Invitation URL:", invitationUrl);
+  console.info("Expires:", expiresAt);
+  console.info("==========================================\n");
+};

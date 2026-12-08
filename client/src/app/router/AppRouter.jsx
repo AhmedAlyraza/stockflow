@@ -16,6 +16,8 @@ import AccountSecurityPage from "../../features/auth/pages/AccountSecurityPage";
 
 import DashboardPage from "../../features/dashboard/pages/DashboardPage";
 import OrganizationSelectionPage from "../../features/organizations/pages/OrganizationSelectionPage";
+import TeamPage from "../../features/organizations/TeamPage";
+import AcceptInvitationPage from "../../features/organizations/AcceptInvitationPage";
 import ProductsPage from "../../features/products/pages/ProductsPage";
 import InventoryPage from "../../features/inventory/pages/InventoryPage";
 import PurchaseOrdersPage from "../../features/purchase-orders/pages/PurchaseOrdersPage";
@@ -41,6 +43,7 @@ const router = createBrowserRouter([
     element: <AuthLayout />,
     children: [
       { path: "/verify-email", element: <VerifyEmailPage /> },
+      { path: "/accept-invitation", element: <AcceptInvitationPage /> },
     ],
   },
 
@@ -68,6 +71,10 @@ const router = createBrowserRouter([
               {
                 path: "/settings/security",
                 element: <AccountSecurityPage />,
+              },
+              {
+                path: "/settings/team",
+                element: <TeamPage />,
               },
               {
                 path: "/api-test",
