@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 import Product from "./product.model.js";
 import Category from "../categories/category.model.js";
@@ -97,7 +96,6 @@ export async function listProducts(query, req) {
       { name: { $regex: search, $options: "i" } },
       { sku: { $regex: search, $options: "i" } },
       { barcode: { $regex: search, $options: "i" } },
-      { description: { $regex: search, $options: "i" } },
     ];
   }
 
@@ -159,7 +157,7 @@ export async function updateProduct(productId, data, req) {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     ).populate("categoryId", "name slug");
@@ -191,7 +189,7 @@ export async function archiveProduct(productId, req) {
       },
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }
   );
