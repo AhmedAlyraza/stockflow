@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { Package, FolderTree } from "lucide-react";
 
 const navLinkClass = ({ isActive }) =>
   `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
@@ -21,7 +22,12 @@ function DashboardLayout() {
               Dashboard
             </NavLink>
             <NavLink to="/products" className={navLinkClass}>
+              <Package size={19} />
               Products
+            </NavLink>
+            <NavLink to="/categories" className={navLinkClass}>
+              <FolderTree size={19} />
+              Categories
             </NavLink>
             <NavLink to="/inventory" className={navLinkClass}>
               Inventory

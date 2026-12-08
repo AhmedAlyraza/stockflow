@@ -18,7 +18,8 @@ import DashboardPage from "../../features/dashboard/pages/DashboardPage";
 import OrganizationSelectionPage from "../../features/organizations/pages/OrganizationSelectionPage";
 import TeamPage from "../../features/organizations/TeamPage";
 import AcceptInvitationPage from "../../features/organizations/AcceptInvitationPage";
-import ProductsPage from "../../features/products/pages/ProductsPage";
+import ProductsPage from "../../pages/products/ProductsPage";
+import CategoriesPage from "../../pages/categories/CategoriesPage";
 import InventoryPage from "../../features/inventory/pages/InventoryPage";
 import PurchaseOrdersPage from "../../features/purchase-orders/pages/PurchaseOrdersPage";
 import ApiTestPage from "../../features/dashboard/pages/ApiTestPage";
@@ -63,6 +64,7 @@ const router = createBrowserRouter([
             children: [
               { path: "/dashboard", element: <DashboardPage /> },
               { path: "/products", element: <ProductsPage /> },
+              { path: "/categories", element: <CategoriesPage /> },
               { path: "/inventory", element: <InventoryPage /> },
               {
                 path: "/purchase-orders",
