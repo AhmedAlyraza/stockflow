@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   Plus,
@@ -8,6 +7,8 @@ import {
   RefreshCw,
   ChevronRight,
 } from "lucide-react";
+
+import { getApiErrorMessage } from "../../lib/api/getApiErrorMessage.js";
 
 import {
   useGetCategoriesQuery,
@@ -19,17 +20,11 @@ import {
 const inputClass =
   "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 
-function CategoryForm({
-  category,
-  categories,
-  onClose,
-  onSubmit,
-  loading,
-}) {
+function CategoryForm({ category, categories, onClose, onSubmit, loading }) {
   const [name, setName] = useState(category?.name || "");
   const [description, setDescription] = useState(category?.description || "");
   const [parentId, setParentId] = useState(
-    category?.parentId?._id || category?.parentId || ""
+    category?.parentId?._id || category?.parentId || "",
   );
   const [error, setError] = useState("");
 
@@ -49,11 +44,7 @@ function CategoryForm({
         parentId: parentId || null,
       });
     } catch (requestError) {
-      setError(
-        requestError?.data?.message ||
-        requestError?.message ||
-        "Unable to save category."
-      );
+      setError(getApiErrorMessage(requestError, "Unable to save category."));
     }
   };
 
@@ -141,7 +132,11 @@ function CategoryForm({
               disabled={loading}
               className="rounded-lg bg-cyan-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-cyan-700 disabled:opacity-60"
             >
-              {loading ? "Saving..." : category ? "Save changes" : "Create category"}
+              {loading
+                ? "Saving..."
+                : category
+                  ? "Save changes"
+                  : "Create category"}
             </button>
           </div>
         </form>
@@ -149,30 +144,26 @@ function CategoryForm({
     </div>
   );
 }
-
 export default function CategoriesPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
   const [status, setStatus] = useState("active");
   const [notice, setNotice] = useState("");
+  const [actionError, setActionError] = useState("");
 
-  const {
-    data,
-    error,
-    isLoading,
-    isFetching,
-    refetch,
-  } = useGetCategoriesQuery({
-    page: 1,
-    limit: 100,
-    ...(status ? { status } : {}),
-  });
+  const { data, error, isLoading, isError, isFetching, refetch } =
+    useGetCategoriesQuery({
+      page: 1,
+      limit: 100,
+      ...(status ? { status } : {}),
+    });
 
   const [createCategory, createState] = useCreateCategoryMutation();
   const [updateCategory, updateState] = useUpdateCategoryMutation();
   const [archiveCategory, archiveState] = useArchiveCategoryMutation();
 
   const categories = data?.categories || [];
+  const hasActiveFilters = status !== "active";
   const isSaving = createState.isLoading || updateState.isLoading;
 
   const closeForm = () => {
@@ -181,41 +172,36 @@ export default function CategoriesPage() {
   };
 
   const handleSubmit = async (values) => {
-    try {
-      if (editingCategory) {
-        await updateCategory({
-          categoryId: editingCategory._id,
-          ...values,
-        }).unwrap();
+    setActionError("");
+    if (editingCategory) {
+      await updateCategory({
+        categoryId: editingCategory._id,
+        ...values,
+      }).unwrap();
 
-        setNotice("Category updated successfully.");
-      } else {
-        await createCategory(values).unwrap();
-        setNotice("Category created successfully.");
-      }
-
-      closeForm();
-    } catch (requestError) {
-      throw requestError;
+      setNotice("Category updated successfully.");
+    } else {
+      await createCategory(values).unwrap();
+      setNotice("Category created successfully.");
     }
+
+    closeForm();
   };
 
-  const handleArchive = async (category) => {
-    if (
-      !window.confirm(
-        `Archive "${category.name}"? The backend will reject this if it still has active products or child categories.`
-      )
-    ) {
-      return;
-    }
+  const handleArchiveCategory = async (category) => {
+    const confirmed = window.confirm(
+      `Archive "${category.name}"? Categories with active products or child categories should be rejected by the server.`,
+    );
 
+    if (!confirmed) return;
+
+    setActionError("");
     try {
       await archiveCategory(category._id).unwrap();
       setNotice("Category archived successfully.");
     } catch (requestError) {
-      setNotice(
-        requestError?.data?.message ||
-        "Unable to archive this category."
+      setActionError(
+        getApiErrorMessage(requestError, "Unable to archive category."),
       );
     }
   };
@@ -245,17 +231,38 @@ export default function CategoriesPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            setEditingCategory(null);
-            setShowForm(true);
-            setNotice("");
-          }}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-700"
-        >
-          <Plus size={18} />
-          Add category
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+            className="rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+          >
+            <option value="active">Active categories</option>
+            <option value="archived">Archived categories</option>
+            <option value="">All statuses</option>
+          </select>
+
+          <button
+            onClick={() => refetch()}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-3 py-2.5 text-sm hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-900 dark:text-gray-200"
+          >
+            <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
+            Refresh
+          </button>
+
+          <button
+            onClick={() => {
+              setEditingCategory(null);
+              setShowForm(true);
+              setNotice("");
+              setActionError("");
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-700"
+          >
+            <Plus size={18} />
+            Add category
+          </button>
+        </div>
       </div>
 
       {notice && (
@@ -267,134 +274,139 @@ export default function CategoriesPage() {
         </div>
       )}
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-          {error.data?.message || "Unable to load categories."}
+      {actionError && (
+        <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+          {actionError}
+          <button onClick={() => setActionError("")} aria-label="Dismiss">
+            ×
+          </button>
         </div>
       )}
 
-      <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <FolderTree className="text-cyan-600" size={20} />
-          <span className="font-semibold text-gray-900 dark:text-white">
-            Category catalogue
-          </span>
-          <span className="text-xs text-gray-500">
-            ({data?.pagination?.total ?? 0})
-          </span>
-        </div>
-
-        <div className="flex gap-2">
-          <select
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-            className={inputClass}
-          >
-            <option value="active">Active categories</option>
-            <option value="archived">Archived categories</option>
-            <option value="">All categories</option>
-          </select>
-
-          <button
-            onClick={() => refetch()}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-gray-600 dark:border-gray-700 dark:text-gray-300"
-            title="Refresh"
-          >
-            <RefreshCw
-              size={17}
-              className={isFetching ? "animate-spin" : ""}
-            />
-          </button>
-        </div>
-      </div>
-
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
         {isLoading ? (
-          <div className="p-12 text-center text-sm text-gray-500">
+          <div className="p-8 text-center text-sm text-gray-500">
             Loading categories...
           </div>
+        ) : isError ? (
+          <div className="flex flex-col items-center gap-3 p-8 text-center">
+            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+              {getApiErrorMessage(error, "Unable to load categories.")}
+            </div>
+            <button
+              onClick={() => refetch()}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-900"
+            >
+              Try again
+            </button>
+          </div>
         ) : categories.length === 0 ? (
-          <div className="p-12 text-center">
-            <FolderTree className="mx-auto mb-3 text-gray-400" size={36} />
-            <h3 className="font-semibold text-gray-900 dark:text-white">
-              No categories found
+          <div className="p-10 text-center">
+            <FolderTree className="mx-auto h-10 w-10 text-gray-400" />
+            <h3 className="mt-2 text-sm font-semibold text-gray-900 dark:text-white">
+              {hasActiveFilters
+                ? "No matching categories found"
+                : "No categories yet"}
             </h3>
             <p className="mt-1 text-sm text-gray-500">
-              Create your first category to organize products.
+              {hasActiveFilters
+                ? "No categories match the current status filter."
+                : "Create your first category to start organizing products."}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-100 dark:divide-gray-800">
-            {categories.map((category) => (
-              <div
-                key={category._id}
-                className="flex flex-col justify-between gap-3 px-5 py-4 hover:bg-gray-50 dark:hover:bg-gray-900/60 sm:flex-row sm:items-center"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="rounded-lg bg-cyan-50 p-2 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300">
-                    <FolderTree size={20} />
-                  </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500 dark:border-gray-800 dark:bg-gray-900">
+                <tr>
+                  <th className="px-5 py-3 font-medium">Category</th>
+                  <th className="px-5 py-3 font-medium">Parent</th>
+                  <th className="px-5 py-3 font-medium">Slug</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 text-right font-medium">Actions</th>
+                </tr>
+              </thead>
 
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-medium text-gray-900 dark:text-white">
-                        {category.name}
-                      </h3>
-
-                      {category.parentId && (
-                        <span className="inline-flex items-center gap-1 text-xs text-gray-500">
-                          <ChevronRight size={13} />
-                          {parentName(category)}
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="mt-1 text-xs text-gray-500">
-                      {category.slug}
-                    </p>
-
-                    {category.description && (
-                      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                        {category.description}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 sm:justify-end">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                    category.status === "active"
-                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                      : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"
-                  }`}>
-                    {category.status}
-                  </span>
-
-                  <button
-                    onClick={() => {
-                      setEditingCategory(category);
-                      setShowForm(true);
-                      setNotice("");
-                    }}
-                    className="rounded-lg p-2 text-gray-500 hover:bg-cyan-50 hover:text-cyan-700 dark:hover:bg-cyan-950"
-                    title="Edit category"
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                {categories.map((category) => (
+                  <tr
+                    key={category._id}
+                    className="hover:bg-gray-50 dark:hover:bg-gray-900/60"
                   >
-                    <Pencil size={16} />
-                  </button>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-50 text-cyan-700 dark:bg-cyan-950">
+                          <FolderTree size={17} />
+                        </div>
+                        <div>
+                          <p className="font-medium text-gray-900 dark:text-white">
+                            {category.name}
+                          </p>
+                          {category.description && (
+                            <p className="line-clamp-1 text-xs text-gray-500">
+                              {category.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </td>
 
-                  {category.status === "active" && (
-                    <button
-                      onClick={() => handleArchive(category)}
-                      disabled={archiveState.isLoading}
-                      className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
-                      title="Archive category"
-                    >
-                      <Archive size={16} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
+                    <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
+                      <span className="inline-flex items-center gap-1">
+                        {category.parentId && (
+                          <ChevronRight size={14} className="text-gray-400" />
+                        )}
+                        {parentName(category)}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4 font-mono text-xs text-gray-500">
+                      {category.slug}
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                          category.status === "active"
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                            : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+                        }`}
+                      >
+                        {category.status}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          onClick={() => {
+                            setEditingCategory(category);
+                            setShowForm(true);
+                            setNotice("");
+                            setActionError("");
+                          }}
+                          title="Edit category"
+                          className="rounded-lg p-2 text-gray-500 hover:bg-cyan-50 hover:text-cyan-700 dark:hover:bg-cyan-950"
+                        >
+                          <Pencil size={16} />
+                        </button>
+
+                        {category.status === "active" && (
+                          <button
+                            onClick={() => handleArchiveCategory(category)}
+                            disabled={archiveState.isLoading}
+                            title="Archive category"
+                            className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                          >
+                            <Archive size={16} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

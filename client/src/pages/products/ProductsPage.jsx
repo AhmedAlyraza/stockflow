@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   Plus,
@@ -7,10 +6,10 @@ import {
   Archive,
   Package,
   RefreshCw,
-  Filter,
 } from "lucide-react";
 
 import ProductForm from "../../features/catalog/components/ProductForm.jsx";
+import { getApiErrorMessage } from "../../lib/api/getApiErrorMessage.js";
 
 import {
   useGetProductsQuery,
@@ -27,48 +26,49 @@ function formatPKR(paisa = 0) {
   }).format(paisa / 100);
 }
 
-function ErrorMessage({ error }) {
-  const message =
-    error?.data?.message ||
-    error?.data?.error ||
-    "Something went wrong. Please try again.";
-
-  return (
-    <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-      {message}
-    </div>
-  );
-}
-
 export default function ProductsPage() {
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("active");
-  const [categoryId, setCategoryId] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("active");
   const [page, setPage] = useState(1);
+  const limit = 10;
+
   const [editingProduct, setEditingProduct] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [notice, setNotice] = useState("");
 
-  const query = {
-    page,
-    limit: 10,
-    ...(search.trim() ? { search: search.trim() } : {}),
-    ...(status ? { status } : {}),
-    ...(categoryId ? { categoryId } : {}),
+  const handleSearchChange = (value) => {
+    setSearch(value);
+    setPage(1);
   };
 
-  const {
-    data,
-    error,
-    isLoading,
-    isFetching,
-    refetch,
-  } = useGetProductsQuery(query);
+  const handleCategoryChange = (value) => {
+    setCategoryFilter(value);
+    setPage(1);
+  };
 
-  const {
-    data: categoryData,
-    isLoading: categoriesLoading,
-  } = useGetCategoriesQuery({
+  const handleStatusChange = (value) => {
+    setStatusFilter(value);
+    setPage(1);
+  };
+
+  const queryParams = {
+    page,
+    limit,
+    search: search.trim(),
+    status: statusFilter === "all" ? undefined : statusFilter,
+    categoryId: categoryFilter === "all" ? undefined : categoryFilter,
+  };
+
+  const hasActiveFilters =
+    Boolean(search.trim()) ||
+    categoryFilter !== "all" ||
+    statusFilter !== "active";
+
+  const { data, error, isLoading, isError, isFetching, refetch } =
+    useGetProductsQuery(queryParams);
+
+  const { data: categoryData } = useGetCategoriesQuery({
     page: 1,
     limit: 100,
     status: "active",
@@ -105,15 +105,14 @@ export default function ProductsPage() {
       closeForm();
     } catch (error) {
       setNotice(
-        error?.data?.message ||
-        "Unable to save the product. Please try again."
+        error?.data?.message || "Unable to save the product. Please try again.",
       );
     }
   };
 
   const handleArchive = async (product) => {
     const confirmed = window.confirm(
-      `Archive "${product.name}"? It will no longer appear in the active product list.`
+      `Archive "${product.name}"? It will no longer appear in the active product list.`,
     );
 
     if (!confirmed) return;
@@ -122,10 +121,7 @@ export default function ProductsPage() {
       await archiveProduct(product._id).unwrap();
       setNotice("Product archived successfully.");
     } catch (error) {
-      setNotice(
-        error?.data?.message ||
-        "Unable to archive this product."
-      );
+      setNotice(error?.data?.message || "Unable to archive this product.");
     }
   };
 
@@ -173,24 +169,18 @@ export default function ProductsPage() {
           />
           <input
             value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            placeholder="Search name, SKU or barcode..."
+            onChange={(event) => handleSearchChange(event.target.value)}
+            placeholder="Search products by name or SKU"
             className="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-10 pr-3 text-sm outline-none focus:border-cyan-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
           />
         </div>
 
         <select
-          value={categoryId}
-          onChange={(event) => {
-            setCategoryId(event.target.value);
-            setPage(1);
-          }}
+          value={categoryFilter}
+          onChange={(event) => handleCategoryChange(event.target.value)}
           className="rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
         >
-          <option value="">All categories</option>
+          <option value="all">All categories</option>
           {categories.map((category) => (
             <option key={category._id} value={category._id}>
               {category.name}
@@ -199,16 +189,13 @@ export default function ProductsPage() {
         </select>
 
         <select
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value);
-            setPage(1);
-          }}
+          value={statusFilter}
+          onChange={(event) => handleStatusChange(event.target.value)}
           className="rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
         >
-          <option value="active">Active products</option>
-          <option value="archived">Archived products</option>
-          <option value="">All statuses</option>
+          <option value="active">Active</option>
+          <option value="archived">Archived</option>
+          <option value="all">All statuses</option>
         </select>
 
         <button
@@ -219,8 +206,6 @@ export default function ProductsPage() {
           Refresh
         </button>
       </div>
-
-      {error && <ErrorMessage error={error} />}
 
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
@@ -235,18 +220,32 @@ export default function ProductsPage() {
           </span>
         </div>
 
-        {isLoading || categoriesLoading ? (
+        {isLoading ? (
           <div className="p-12 text-center text-sm text-gray-500">
             Loading products...
+          </div>
+        ) : isError ? (
+          <div className="flex flex-col items-center gap-3 p-8 text-center">
+            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+              {getApiErrorMessage(error, "Unable to load products.")}
+            </div>
+            <button
+              onClick={() => refetch()}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-900"
+            >
+              Try again
+            </button>
           </div>
         ) : products.length === 0 ? (
           <div className="p-12 text-center">
             <Package className="mx-auto mb-3 text-gray-400" size={36} />
             <h3 className="font-semibold text-gray-900 dark:text-white">
-              No products found
+              {hasActiveFilters ? "No matching products found" : "No products yet"}
             </h3>
             <p className="mt-1 text-sm text-gray-500">
-              Try changing your filters or add your first product.
+              {hasActiveFilters
+                ? "No products match your current search or filters. Try adjusting them."
+                : "You haven't created any products yet. Create your first product to get started."}
             </p>
           </div>
         ) : (
@@ -266,7 +265,10 @@ export default function ProductsPage() {
 
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {products.map((product) => (
-                  <tr key={product._id} className="hover:bg-gray-50 dark:hover:bg-gray-900/60">
+                  <tr
+                    key={product._id}
+                    className="hover:bg-gray-50 dark:hover:bg-gray-900/60"
+                  >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         {product.imageUrl ? (
@@ -308,11 +310,13 @@ export default function ProductsPage() {
                     </td>
 
                     <td className="px-5 py-4">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                        product.status === "active"
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                          : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"
-                      }`}>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                          product.status === "active"
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                            : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+                        }`}
+                      >
                         {product.status}
                       </span>
                     </td>

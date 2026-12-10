@@ -5,10 +5,12 @@ import Product from "../products/product.model.js";
 import {
   throwNotFound,
   throwBadRequest,
-  getPagination,
-  getPaginationMeta,
   handleDuplicateKey,
 } from "../../utils/service-helpers.js";
+import {
+  getPagination,
+  buildPaginationResult,
+} from "../../utils/pagination.js";
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -128,22 +130,27 @@ export async function createCategory(data, req) {
   }
 }
 
-export async function listCategories(query, req) {
+export async function listCategories(query = {}, req) {
   const organizationId = getOrganizationId(req);
 
-  const { page, limit, skip } = getPagination(
-    query.page,
-    query.limit
-  );
+  const { page, limit, skip } = getPagination(query);
 
   const filter = { organizationId };
 
-  if (query.status) {
+  if (query.status !== undefined) {
+    if (!["active", "archived"].includes(query.status)) {
+      throwBadRequest("Invalid category status");
+    }
+
     filter.status = query.status;
   }
 
-  if (Object.hasOwn(query, "parentId")) {
-    filter.parentId = query.parentId;
+  if (query.parentId !== undefined) {
+    if (query.parentId !== "null" && !mongoose.isValidObjectId(query.parentId)) {
+      throwBadRequest("Invalid parent category ID");
+    }
+
+    filter.parentId = query.parentId === "null" ? null : query.parentId;
   }
 
   if (query.search) {
@@ -169,7 +176,7 @@ export async function listCategories(query, req) {
 
   return {
     categories,
-    pagination: getPaginationMeta(total, page, limit),
+    pagination: buildPaginationResult({ page, limit, total }),
   };
 }
 
