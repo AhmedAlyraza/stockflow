@@ -11,6 +11,7 @@ const ROLE_PERMISSIONS = {
     "warehouses:read",
     "warehouses:create",
     "warehouses:update",
+    "warehouses:archive", // <--- Yeh naya permission add kiya gaya hai
     "inventory:read",
     "inventory:update",
     "inventory:adjust",
@@ -31,7 +32,7 @@ const ROLE_PERMISSIONS = {
   sales_staff: [
     "products:read",
     "categories:read",
-    "warehouses:read",
+    "warehouses:read", // <--- Yeh pehle se mojood hai
     "inventory:read",
     "customers:read",
     "customers:create",

@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 
 const addressSchema = z
@@ -49,3 +48,12 @@ export const updateWarehouseSchema = z
   .refine((data) => Object.keys(data).length > 0, {
     message: "Provide at least one field to update.",
   });
+
+export const listWarehousesSchema = z
+  .object({
+    search: z.string().trim().max(100).optional(),
+    status: z.enum(["active", "inactive", "archived", "all"]).optional(),
+    page: z.coerce.number().int().min(1).max(100000).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  })
+  .strict();
