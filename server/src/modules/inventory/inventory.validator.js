@@ -1,9 +1,14 @@
-
 import { z } from "zod";
 
 const objectIdSchema = z
   .string()
   .regex(/^[a-f\d]{24}$/i, "Invalid MongoDB ID.");
+
+const idempotencyKeySchema = z
+  .string()
+  .trim()
+  .min(8)
+  .max(150);
 
 export const listInventorySchema = z
   .object({
@@ -16,19 +21,13 @@ export const listInventorySchema = z
   })
   .strict();
 
-// Stock adjustments must be performed through a dedicated,
-// permission-protected service that records a stock movement.
 export const stockAdjustmentSchema = z
   .object({
     warehouseId: objectIdSchema,
     productId: objectIdSchema,
-    quantityChange: z
-      .number()
-      .int()
-      .safe()
-      .refine((value) => value !== 0, {
-        message: "Quantity change cannot be zero.",
-      }),
+    direction: z.enum(["in", "out"]),
+    quantity: z.number().int().positive().safe(),
     reason: z.string().trim().min(3).max(500),
+    idempotencyKey: idempotencyKeySchema,
   })
   .strict();
