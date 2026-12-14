@@ -13,6 +13,13 @@ const config = Object.freeze({
   database: {
     uri: env.MONGODB_URI,
   },
+
+  auth: {
+    accessTokenSecret: env.JWT_ACCESS_SECRET,
+    refreshTokenSecret: env.JWT_REFRESH_SECRET,
+    accessTokenExpiresIn: env.ACCESS_TOKEN_EXPIRES_IN,
+    refreshTokenExpiresInDays: env.REFRESH_TOKEN_EXPIRES_IN_DAYS,
+  },
 });
 
 export default config;
