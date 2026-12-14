@@ -20,7 +20,10 @@ import TeamPage from "../../features/organizations/TeamPage";
 import AcceptInvitationPage from "../../features/organizations/AcceptInvitationPage";
 import ProductsPage from "../../pages/products/ProductsPage";
 import CategoriesPage from "../../pages/categories/CategoriesPage";
-import InventoryPage from "../../features/inventory/pages/InventoryPage";
+import WarehousesPage from "../../pages/warehouses/WarehousesPage";
+import InventoryPage from "../../pages/inventory/InventoryPage";
+import StockAdjustmentPage from "../../pages/inventory/StockAdjustmentPage";
+import StockMovementsPage from "../../pages/inventory/StockMovementsPage";
 import PurchaseOrdersPage from "../../features/purchase-orders/pages/PurchaseOrdersPage";
 import ApiTestPage from "../../features/dashboard/pages/ApiTestPage";
 
@@ -65,7 +68,16 @@ const router = createBrowserRouter([
               { path: "/dashboard", element: <DashboardPage /> },
               { path: "/products", element: <ProductsPage /> },
               { path: "/categories", element: <CategoriesPage /> },
+              { path: "/warehouses", element: <WarehousesPage /> },
               { path: "/inventory", element: <InventoryPage /> },
+              {
+                path: "/inventory/adjustments",
+                element: <StockAdjustmentPage />,
+              },
+              {
+                path: "/inventory/movements",
+                element: <StockMovementsPage />,
+              },
               {
                 path: "/purchase-orders",
                 element: <PurchaseOrdersPage />,

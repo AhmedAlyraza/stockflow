@@ -1,21 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 
 import { teamApi } from "./team.api";
 
-const formatRole = (role) =>
-  role.replaceAll("_", " ").replace(/\b\w/g, (letter) =>
-    letter.toUpperCase(),
-  );
+const formatRole = (role = "") =>
+  role.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 export default function TeamPage() {
   const activeOrganizationId = useSelector(
     (state) => state.organization.activeOrganizationId,
   );
 
-  const currentUserId = useSelector(
-    (state) => state.auth.user?._id,
-  );
+  const currentUserId = useSelector((state) => state.auth.user?._id);
+
+  const requestIdRef = useRef(0);
 
   const [members, setMembers] = useState([]);
   const [invitations, setInvitations] = useState([]);
@@ -29,7 +27,14 @@ export default function TeamPage() {
   const [message, setMessage] = useState("");
 
   const loadTeam = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+
     if (!activeOrganizationId) {
+      // Defer state changes until after the synchronous effect call.
+      await Promise.resolve();
+
+      if (requestId !== requestIdRef.current) return;
+
       setMembers([]);
       setInvitations([]);
       setLoading(false);
@@ -37,29 +42,41 @@ export default function TeamPage() {
     }
 
     try {
-      setLoading(true);
-      setError("");
-
       const [memberData, invitationData] = await Promise.all([
         teamApi.getMembers(),
         teamApi.getInvitations(),
       ]);
 
-      setMembers(memberData);
-      setInvitations(invitationData);
+      if (requestId !== requestIdRef.current) return;
+
+      setMembers(Array.isArray(memberData) ? memberData : []);
+      setInvitations(Array.isArray(invitationData) ? invitationData : []);
+      setError("");
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to load team data.",
-      );
+      if (requestId !== requestIdRef.current) return;
+
+      setError(err.response?.data?.message || "Unable to load team data.");
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [activeOrganizationId]);
 
   useEffect(() => {
-    loadTeam();
-  }, [loadTeam]);
+    let cancelled = false;
 
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        void loadTeam();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      requestIdRef.current += 1;
+    };
+  }, [loadTeam]);
   const handleInvite = async (event) => {
     event.preventDefault();
 
@@ -78,9 +95,7 @@ export default function TeamPage() {
 
       await loadTeam();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to send invitation.",
-      );
+      setError(err.response?.data?.message || "Unable to send invitation.");
     } finally {
       setSubmitting(false);
     }
@@ -89,18 +104,16 @@ export default function TeamPage() {
   const handleRoleChange = async (membershipId, nextRole) => {
     try {
       setError("");
+
       await teamApi.changeRole(membershipId, nextRole);
       await loadTeam();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to update member role.",
-      );
+      setError(err.response?.data?.message || "Unable to update member role.");
     }
   };
 
   const handleStatusChange = async (membershipId, nextStatus) => {
-    const action =
-      nextStatus === "suspended" ? "suspend" : "reactivate";
+    const action = nextStatus === "suspended" ? "suspend" : "reactivate";
 
     if (!window.confirm(`Are you sure you want to ${action} this member?`)) {
       return;
@@ -108,6 +121,7 @@ export default function TeamPage() {
 
     try {
       setError("");
+
       await teamApi.updateStatus(membershipId, nextStatus);
       await loadTeam();
     } catch (err) {
@@ -124,12 +138,11 @@ export default function TeamPage() {
 
     try {
       setError("");
+
       await teamApi.removeMember(membershipId);
       await loadTeam();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to remove member.",
-      );
+      setError(err.response?.data?.message || "Unable to remove member.");
     }
   };
 
@@ -138,12 +151,11 @@ export default function TeamPage() {
 
     try {
       setError("");
+
       await teamApi.revokeInvitation(invitationId);
       await loadTeam();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to revoke invitation.",
-      );
+      setError(err.response?.data?.message || "Unable to revoke invitation.");
     }
   };
 
@@ -157,10 +169,17 @@ export default function TeamPage() {
         <h1 className="text-2xl font-semibold text-gray-900">
           Team Management
         </h1>
+
         <p className="mt-1 text-sm text-gray-500">
           Invite employees and manage organization access.
         </p>
       </div>
+
+      {!activeOrganizationId && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          Select an organization to manage its team.
+        </div>
+      )}
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -173,6 +192,8 @@ export default function TeamPage() {
           {message}
         </div>
       )}
+
+      {/* INVITE MEMBER */}
 
       <section className="rounded-xl border border-gray-200 bg-white p-5">
         <h2 className="text-lg font-semibold text-gray-900">
@@ -190,12 +211,14 @@ export default function TeamPage() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="employee@example.com"
+            disabled={!activeOrganizationId}
             className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100"
           />
 
           <select
             value={role}
             onChange={(event) => setRole(event.target.value)}
+            disabled={!activeOrganizationId}
             className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
           >
             <option value="sales_staff">Sales Staff</option>
@@ -204,13 +227,15 @@ export default function TeamPage() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || !activeOrganizationId}
             className="rounded-lg bg-cyan-600 px-5 py-2 text-sm font-medium text-white hover:bg-cyan-700 disabled:opacity-50"
           >
             {submitting ? "Sending..." : "Send invitation"}
           </button>
         </form>
       </section>
+
+      {/* TEAM MEMBERS */}
 
       <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
         <div className="border-b border-gray-200 p-5">
@@ -233,8 +258,10 @@ export default function TeamPage() {
             <tbody className="divide-y divide-gray-100">
               {members.map((membership) => {
                 const user = membership.userId;
+
                 const isCurrentUser =
                   String(user?._id) === String(currentUserId);
+
                 const isOwner = membership.role === "owner";
 
                 return (
@@ -244,9 +271,8 @@ export default function TeamPage() {
                         {user?.name || "Unknown user"}
                         {isCurrentUser && " (You)"}
                       </div>
-                      <div className="text-gray-500">
-                        {user?.email || ""}
-                      </div>
+
+                      <div className="text-gray-500">{user?.email || ""}</div>
                     </td>
 
                     <td className="px-5 py-4">
@@ -256,10 +282,7 @@ export default function TeamPage() {
                         <select
                           value={membership.role}
                           onChange={(event) =>
-                            handleRoleChange(
-                              membership._id,
-                              event.target.value,
-                            )
+                            handleRoleChange(membership._id, event.target.value)
                           }
                           className="rounded-md border border-gray-300 px-2 py-1"
                         >
@@ -288,11 +311,9 @@ export default function TeamPage() {
                         <div className="flex flex-wrap gap-2">
                           {membership.status === "active" ? (
                             <button
+                              type="button"
                               onClick={() =>
-                                handleStatusChange(
-                                  membership._id,
-                                  "suspended",
-                                )
+                                handleStatusChange(membership._id, "suspended")
                               }
                               className="text-yellow-700 hover:underline"
                             >
@@ -300,11 +321,9 @@ export default function TeamPage() {
                             </button>
                           ) : (
                             <button
+                              type="button"
                               onClick={() =>
-                                handleStatusChange(
-                                  membership._id,
-                                  "active",
-                                )
+                                handleStatusChange(membership._id, "active")
                               }
                               className="text-green-700 hover:underline"
                             >
@@ -313,6 +332,7 @@ export default function TeamPage() {
                           )}
 
                           <button
+                            type="button"
                             onClick={() => handleRemove(membership._id)}
                             className="text-red-600 hover:underline"
                           >
@@ -327,7 +347,10 @@ export default function TeamPage() {
 
               {members.length === 0 && (
                 <tr>
-                  <td colSpan="4" className="px-5 py-8 text-center text-gray-500">
+                  <td
+                    colSpan="4"
+                    className="px-5 py-8 text-center text-gray-500"
+                  >
                     No team members found.
                   </td>
                 </tr>
@@ -336,6 +359,8 @@ export default function TeamPage() {
           </table>
         </div>
       </section>
+
+      {/* PENDING INVITATIONS */}
 
       <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
         <div className="border-b border-gray-200 p-5">
@@ -351,9 +376,8 @@ export default function TeamPage() {
               className="flex flex-wrap items-center justify-between gap-3 p-5"
             >
               <div>
-                <p className="font-medium text-gray-900">
-                  {invitation.email}
-                </p>
+                <p className="font-medium text-gray-900">{invitation.email}</p>
+
                 <p className="text-sm text-gray-500">
                   {formatRole(invitation.role)} · Expires{" "}
                   {new Date(invitation.expiresAt).toLocaleDateString()}
@@ -361,9 +385,8 @@ export default function TeamPage() {
               </div>
 
               <button
-                onClick={() =>
-                  handleRevokeInvitation(invitation._id)
-                }
+                type="button"
+                onClick={() => handleRevokeInvitation(invitation._id)}
                 className="text-sm text-red-600 hover:underline"
               >
                 Revoke invitation

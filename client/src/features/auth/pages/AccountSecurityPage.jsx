@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -25,9 +25,7 @@ const passwordSchema = z
 
 export default function AccountSecurityPage() {
   const user = useSelector((state) => state.auth.user);
-  const currentSessionId = useSelector(
-    (state) => state.auth.currentSessionId
-  );
+  const currentSessionId = useSelector((state) => state.auth.currentSessionId);
 
   const [sessions, setSessions] = useState([]);
   const [loadingSessions, setLoadingSessions] = useState(true);
@@ -55,28 +53,59 @@ export default function AccountSecurityPage() {
     },
   });
 
+  const fetchSessions = useCallback(async () => {
+    const response = await authApi.getSessions();
+    return Array.isArray(response) ? response : response?.sessions || [];
+  }, []);
+
+  useEffect(() => {
+    let ignore = false;
+
+    fetchSessions()
+      .then((sessionList) => {
+        if (!ignore) {
+          setSessions(sessionList);
+          setSessionError("");
+        }
+      })
+      .catch((error) => {
+        if (!ignore) {
+          setSessionError(
+            error.response?.data?.message || "Unable to load sessions.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!ignore) {
+          setLoadingSessions(false);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [fetchSessions]);
+
   const loadSessions = async () => {
     setLoadingSessions(true);
     setSessionError("");
-
     try {
-      const response = await authApi.getSessions();
-      const sessionList = Array.isArray(response)
-        ? response
-        : response?.sessions || [];
+      const sessionList = await fetchSessions();
       setSessions(sessionList);
     } catch (error) {
       setSessionError(
-        error.response?.data?.message || "Unable to load sessions."
+        error.response?.data?.message || "Unable to load sessions.",
       );
     } finally {
       setLoadingSessions(false);
     }
   };
 
-  useEffect(() => {
-    loadSessions();
-  }, []);
+  const handleRefreshSessions = async () => {
+    setLoadingSessions(true);
+    setSessionError("");
+    await loadSessions();
+  };
 
   const onChangePassword = async (values) => {
     setPasswordLoading(true);
@@ -86,15 +115,13 @@ export default function AccountSecurityPage() {
     try {
       const response = await authApi.changePassword(values);
 
-      setPasswordMessage(
-        response.message || "Password changed successfully."
-      );
+      setPasswordMessage(response.message || "Password changed successfully.");
 
       reset();
       await loadSessions();
     } catch (error) {
       setPasswordError(
-        error.response?.data?.message || "Unable to change password."
+        error.response?.data?.message || "Unable to change password.",
       );
     } finally {
       setPasswordLoading(false);
@@ -111,7 +138,7 @@ export default function AccountSecurityPage() {
       await loadSessions();
     } catch (error) {
       setSessionError(
-        error.response?.data?.message || "Unable to revoke session."
+        error.response?.data?.message || "Unable to revoke session.",
       );
     }
   };
@@ -124,12 +151,12 @@ export default function AccountSecurityPage() {
       const response = await authApi.resendVerification();
 
       setVerificationMessage(
-        response.message || "If verification is needed, an email will be sent."
+        response.message || "If verification is needed, an email will be sent.",
       );
     } catch (error) {
       setVerificationError(
         error.response?.data?.message ||
-          "Unable to request verification email."
+          "Unable to request verification email.",
       );
     }
   };
@@ -137,22 +164,16 @@ export default function AccountSecurityPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8 p-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Account security
-        </h1>
+        <h1 className="text-2xl font-bold text-slate-900">Account security</h1>
         <p className="mt-1 text-sm text-slate-500">
           Manage your password, email verification and login sessions.
         </p>
       </div>
 
       <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Email address
-        </h2>
+        <h2 className="text-lg font-semibold text-slate-900">Email address</h2>
 
-        <p className="mt-2 text-sm text-slate-600">
-          {user?.email}
-        </p>
+        <p className="mt-2 text-sm text-slate-600">{user?.email}</p>
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <span
@@ -181,7 +202,6 @@ export default function AccountSecurityPage() {
           <FormMessage type="success">{verificationMessage}</FormMessage>
         </div>
       </section>
-
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Change password
@@ -241,7 +261,7 @@ export default function AccountSecurityPage() {
 
           <button
             type="button"
-            onClick={loadSessions}
+            onClick={handleRefreshSessions}
             className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             Refresh
@@ -256,7 +276,9 @@ export default function AccountSecurityPage() {
         {loadingSessions ? (
           <p className="mt-4 text-sm text-slate-500">Loading sessions...</p>
         ) : sessions.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">No active sessions found.</p>
+          <p className="mt-4 text-sm text-slate-500">
+            No active sessions found.
+          </p>
         ) : (
           <ul className="mt-4 divide-y divide-slate-200">
             {sessions.map((session) => {

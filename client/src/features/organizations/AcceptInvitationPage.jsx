@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -11,7 +12,7 @@ export default function AcceptInvitationPage() {
   const token = searchParams.get("token");
 
   const isAuthenticated = useSelector(
-    (state) => state.auth.isAuthenticated,
+    (state) => state.auth.isAuthenticated
   );
 
   const requestRef = useRef(null);
@@ -20,38 +21,36 @@ export default function AcceptInvitationPage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    if (!token) {
-      setStatus("error");
-      setMessage("The invitation token is missing.");
-      return;
-    }
-
-    if (!isAuthenticated) {
-      setStatus("login-required");
-      setMessage("Please sign in with the email address that received this invitation.");
+    if (!token || !isAuthenticated) {
       return;
     }
 
     let active = true;
 
-    if (!requestRef.current) {
-      requestRef.current = teamApi.acceptInvitation(token);
+    // Reuse the same request during React Strict Mode effect replay.
+    if (requestRef.current?.token !== token) {
+      requestRef.current = {
+        token,
+        promise: teamApi.acceptInvitation(token),
+      };
     }
 
-    setStatus("loading");
-
-    requestRef.current
+    requestRef.current.promise
       .then((membership) => {
         if (!active) return;
 
         setStatus("success");
         setMessage("You have joined the organization successfully.");
 
-        // Reload organizations so the new membership is available.
-        navigate("/organizations", {
+        const organizationId =
+          membership?.organizationId?._id ||
+          membership?.organizationId ||
+          null;
+
+        navigate("/dashboard", {
           replace: true,
           state: {
-            joinedOrganizationId: membership.organizationId,
+            joinedOrganizationId: organizationId,
           },
         });
       })
@@ -61,7 +60,7 @@ export default function AcceptInvitationPage() {
         setStatus("error");
         setMessage(
           error.response?.data?.message ||
-            "Unable to accept this invitation.",
+            "Unable to accept this invitation."
         );
       });
 
@@ -70,6 +69,20 @@ export default function AcceptInvitationPage() {
     };
   }, [token, isAuthenticated, navigate]);
 
+  const displayStatus = !token
+    ? "error"
+    : !isAuthenticated
+      ? "login-required"
+      : status === "ready"
+        ? "loading"
+        : status;
+
+  const displayMessage = !token
+    ? "The invitation token is missing."
+    : !isAuthenticated
+      ? "Please sign in with the email address that received this invitation."
+      : message;
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 p-6">
       <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
@@ -77,19 +90,26 @@ export default function AcceptInvitationPage() {
           Accept invitation
         </h1>
 
-        <p className="mt-3 text-sm text-gray-600">{message}</p>
+        <p className="mt-3 text-sm text-gray-600">
+          {displayMessage}
+        </p>
 
-        {status === "loading" && (
+        {displayStatus === "loading" && (
           <p className="mt-5 text-sm text-cyan-700">
             Accepting your invitation...
           </p>
         )}
 
-        {status === "login-required" && (
+        {displayStatus === "login-required" && (
           <button
+            type="button"
             onClick={() =>
               navigate("/login", {
-                state: { from: window.location.pathname + window.location.search },
+                state: {
+                  from:
+                    window.location.pathname +
+                    window.location.search,
+                },
               })
             }
             className="mt-6 rounded-lg bg-cyan-600 px-5 py-2 text-sm font-medium text-white"
@@ -98,8 +118,9 @@ export default function AcceptInvitationPage() {
           </button>
         )}
 
-        {status === "error" && (
+        {displayStatus === "error" && (
           <button
+            type="button"
             onClick={() => navigate("/dashboard")}
             className="mt-6 rounded-lg border border-gray-300 px-5 py-2 text-sm"
           >
