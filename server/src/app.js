@@ -7,6 +7,8 @@ import mongoose from "mongoose";
 
 import env from "./config/env.js";
 import apiRouter from "./routes/api.routes.js";
+import supplierRoutes from "./modules/suppliers/supplier.routes.js";
+import customerRoutes from "./modules/customers/customer.routes.js";
 import notFound from "./middlewares/notFound.middleware.js";
 import errorHandler from "./middlewares/error.middleware.js";
 
@@ -77,6 +79,8 @@ app.get("/api/v1/health/ready", (req, res) => {
 });
 
 // Versioned API
+app.use("/api/v1/suppliers", supplierRoutes);
+app.use("/api/v1/customers", customerRoutes);
 app.use("/api/v1", apiRouter);
 
 // Unknown routes
@@ -86,4 +90,3 @@ app.use(notFound);
 app.use(errorHandler);
 
 export default app;
-
