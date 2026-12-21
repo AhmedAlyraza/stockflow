@@ -114,7 +114,7 @@ export const resetPassword = async ({
           $set: { usedAt: new Date() },
         },
         {
-          new: true,
+          returnDocument: "after",
           session: mongoSession,
         }
       );
@@ -138,7 +138,7 @@ export const resetPassword = async ({
           },
         },
         {
-          new: true,
+          returnDocument: "after",
           session: mongoSession,
         }
       );
@@ -341,7 +341,7 @@ export const verifyEmail = async (token) => {
             $set: { usedAt: new Date() },
           },
           {
-            new: true,
+            returnDocument: "after",
             session: mongoSession,
           }
         );
@@ -362,7 +362,7 @@ export const verifyEmail = async (token) => {
           $set: { isEmailVerified: true },
         },
         {
-          new: true,
+          returnDocument: "after",
           session: mongoSession,
         }
       );

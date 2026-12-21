@@ -27,3 +27,6 @@ Thumbs.db
 # Temporary files
 .tmp/
 temp/
+
+# Local backup files
+/server/stock-movements-backup/

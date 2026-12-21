@@ -223,7 +223,7 @@ export async function adjustStock(req, data) {
       filter,
       update,
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
         session,
       }
@@ -298,7 +298,7 @@ export async function reserveStock(req, data) {
         $set: { updatedBy: user._id },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
         session,
       }
@@ -365,7 +365,7 @@ export async function releaseReservedStock(req, data) {
         $set: { updatedBy: user._id },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
         session,
       }
@@ -439,7 +439,7 @@ export async function fulfillReservedStock(req, data) {
         $set: { updatedBy: user._id },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
         session,
       }

@@ -138,7 +138,7 @@ export const refreshUserSession = async (refreshToken) => {
       },
     },
     {
-      new: true,
+      returnDocument: "after",
     },
   );
 
@@ -187,7 +187,7 @@ export const logoutUser = async (sessionId, userId) => {
       },
     },
     {
-      new: true,
+      returnDocument: "after",
     },
   );
 
@@ -234,7 +234,7 @@ export const revokeUserSession = async (sessionId, userId) => {
       },
     },
     {
-      new: true,
+      returnDocument: "after",
     },
   );
 

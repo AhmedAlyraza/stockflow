@@ -5,28 +5,55 @@ dotenv.config();
 const { default: config } = await import("./config/index.js");
 const { default: connectDatabase } = await import("./config/database.js");
 const { default: app } = await import("./app.js");
+const { default: logger } = await import("./utils/logger.js");
 
 const startServer = async () => {
   try {
     await connectDatabase();
 
     const server = app.listen(config.app.port, () => {
-      console.log(`${config.app.name} API running on port ${config.app.port}`);
+      logger.info(
+        {
+          port: config.app.port,
+          environment: process.env.NODE_ENV || "development",
+        },
+        `${config.app.name} API started successfully`,
+      );
     });
 
-    const shutdown = (signal) => {
-      console.log(`${signal} received. Closing server...`);
+    server.on("error", (error) => {
+      logger.fatal({ err: error }, "HTTP server error");
+      process.exit(1);
+    });
 
-      server.close(async () => {
+    let isShuttingDown = false;
+
+    const shutdown = (signal) => {
+      if (isShuttingDown) return;
+
+      isShuttingDown = true;
+
+      logger.info({ signal }, "Shutdown signal received");
+
+      server.close(async (error) => {
         try {
+          if (error) {
+            throw error;
+          }
+
           const mongoose = await import("mongoose");
 
           await mongoose.default.connection.close();
 
-          console.log("Database connection closed.");
+          logger.info("Database connection closed");
+
           process.exit(0);
-        } catch (error) {
-          console.error("Shutdown failed:", error.message);
+        } catch (shutdownError) {
+          logger.fatal(
+            { err: shutdownError },
+            "Graceful shutdown failed",
+          );
+
           process.exit(1);
         }
       });
@@ -35,7 +62,11 @@ const startServer = async () => {
     process.once("SIGINT", () => shutdown("SIGINT"));
     process.once("SIGTERM", () => shutdown("SIGTERM"));
   } catch (error) {
-    console.error("Application startup failed:", error.message);
+    logger.fatal(
+      { err: error },
+      "Application startup failed",
+    );
+
     process.exit(1);
   }
 };

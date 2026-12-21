@@ -6,6 +6,8 @@ import {
   Boxes,
   ClipboardPlus,
   History,
+  Truck,
+  Users,
 } from "lucide-react";
 
 const navLinkClass = ({ isActive }) =>
@@ -52,8 +54,16 @@ function DashboardLayout() {
               <History size={19} />
               Stock Movements
             </NavLink>
+            <NavLink to="/suppliers" className={navLinkClass}>
+              <Truck size={19} />
+              Suppliers
+            </NavLink>
             <NavLink to="/purchase-orders" className={navLinkClass}>
               Purchase Orders
+            </NavLink>
+            <NavLink to="/customers" className={navLinkClass}>
+              <Users size={19} />
+              Customers
             </NavLink>
 
             <div className="pt-4 mt-4 border-t border-slate-200">

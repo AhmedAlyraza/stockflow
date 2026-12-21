@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import mongoose from "mongoose";
 
 import Invitation from "./invitation.model.js";
@@ -309,7 +308,7 @@ export const revokeInvitation = async ({
         revokedAt: new Date(),
       },
     },
-    { new: true },
+    { returnDocument: "after" },
   ).select("-tokenHash");
 
   if (!invitation) {

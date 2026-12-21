@@ -237,7 +237,7 @@ export async function updateCategory(categoryId, data, req) {
         $set: updates,
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     ).populate("parentId", "name slug");

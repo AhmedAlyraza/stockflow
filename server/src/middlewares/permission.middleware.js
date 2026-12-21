@@ -29,8 +29,14 @@ const ROLE_PERMISSIONS = {
     "purchaseOrders:read",
     "purchaseOrders:create",
     "purchaseOrders:update",
+    "purchaseOrders:order",
     "purchaseOrders:receive",
+    "purchaseOrders:cancel",
     "salesOrders:read",
+    "salesOrders:confirm",
+    "salesOrders:fulfill",
+    "salesOrders:cancel",
+    "dashboard:read",
     "reports:read",
   ],
 
@@ -50,12 +56,15 @@ const ROLE_PERMISSIONS = {
     "salesOrders:read",
     "salesOrders:create",
     "salesOrders:update",
+    "salesOrders:confirm",
+    "salesOrders:fulfill",
+    "salesOrders:cancel",
+    "dashboard:read",
   ],
 };
 
 const hasPermission = (permissions, requiredPermission) =>
-  permissions.includes("*") ||
-  permissions.includes(requiredPermission);
+  permissions.includes("*") || permissions.includes(requiredPermission);
 
 export const requirePermission = (requiredPermission) => {
   return (req, res, next) => {
@@ -66,14 +75,11 @@ export const requirePermission = (requiredPermission) => {
       });
     }
 
-    const rolePermissions =
-      ROLE_PERMISSIONS[req.membership.role] || [];
+    const rolePermissions = ROLE_PERMISSIONS[req.membership.role] || [];
 
     // Membership overrides are additional grants only.
     // They cannot remove or weaken the Owner's permissions.
-    const customPermissions = Array.isArray(
-      req.membership.permissions,
-    )
+    const customPermissions = Array.isArray(req.membership.permissions)
       ? req.membership.permissions
       : [];
 

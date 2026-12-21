@@ -1,17 +1,18 @@
 import cors from "cors";
 import config from "./index.js";
 
-const allowedOrigins = [config.app.clientUrl];
+const allowedOrigins = [new URL(config.app.clientUrl).origin];
 
 export const corsOptions = {
   origin(origin, callback) {
-    // Allow requests without an Origin header, such as
-    // server-to-server requests and local health checks.
     if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
 
-    return callback(new Error("Origin not allowed by CORS"));
+    const error = new Error("Origin not allowed by CORS");
+    error.statusCode = 403;
+
+    return callback(error);
   },
 
   credentials: true,
@@ -25,6 +26,8 @@ export const corsOptions = {
     "X-CSRF-Token",
     "Idempotency-Key",
   ],
+
+  maxAge: 86400,
 };
 
 export default cors(corsOptions);

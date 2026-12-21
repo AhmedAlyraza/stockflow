@@ -20,7 +20,7 @@ function handleDuplicateError(error) {
   if (error?.code === 11000) {
     throw createHttpError(
       409,
-      "A warehouse with this code already exists in your organization."
+      "A warehouse with this code already exists in your organization.",
     );
   }
 
@@ -75,7 +75,7 @@ export async function createWarehouse(req, data) {
         await Warehouse.updateMany(
           { organizationId, isDefault: true },
           { $set: { isDefault: false } },
-          { session }
+          { session },
         );
       }
 
@@ -90,7 +90,7 @@ export async function createWarehouse(req, data) {
             isDefault,
           },
         ],
-        { session }
+        { session },
       );
 
       createdWarehouse = warehouse;
@@ -127,10 +127,7 @@ export async function listWarehouses(req) {
   }
 
   if (query.search) {
-    const escapedSearch = query.search.replace(
-      /[.*+?^${}()|[\]\\]/g,
-      "\\$&"
-    );
+    const escapedSearch = query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     filter.$or = [
       { name: { $regex: escapedSearch, $options: "i" } },
@@ -159,10 +156,7 @@ export async function getWarehouseById(req, warehouseId) {
   const organizationId = req.organizationId;
   validateOrganizationId(organizationId);
 
-  const warehouse = await getWarehouseOrFail(
-    organizationId,
-    warehouseId
-  );
+  const warehouse = await getWarehouseOrFail(organizationId, warehouseId);
 
   return warehouse;
 }
@@ -189,10 +183,7 @@ export async function updateWarehouse(req, warehouseId, data) {
       }
 
       if (warehouse.status === "archived") {
-        throw createHttpError(
-          409,
-          "Archived warehouses cannot be updated."
-        );
+        throw createHttpError(409, "Archived warehouses cannot be updated.");
       }
 
       if (data.status === "inactive" && warehouse.isDefault) {
@@ -205,7 +196,7 @@ export async function updateWarehouse(req, warehouseId, data) {
         if (!replacement) {
           throw createHttpError(
             409,
-            "Create or activate another warehouse before deactivating the default warehouse."
+            "Create or activate another warehouse before deactivating the default warehouse.",
           );
         }
 
@@ -220,7 +211,7 @@ export async function updateWarehouse(req, warehouseId, data) {
         if (warehouse.status !== "active" || data.status === "inactive") {
           throw createHttpError(
             400,
-            "Only an active warehouse can be the default warehouse."
+            "Only an active warehouse can be the default warehouse.",
           );
         }
 
@@ -231,19 +222,19 @@ export async function updateWarehouse(req, warehouseId, data) {
             isDefault: true,
           },
           { $set: { isDefault: false } },
-          { session }
+          { session },
         );
 
         warehouse.isDefault = true;
       } else if (data.isDefault === false && warehouse.isDefault) {
         throw createHttpError(
           409,
-          "The default warehouse cannot be unset without selecting another default warehouse."
+          "The default warehouse cannot be unset without selecting another default warehouse.",
         );
       }
 
-      const { isDefault, ...otherFields } = data;
-
+      const otherFields = { ...data };
+      delete otherFields.isDefault;
       Object.assign(warehouse, otherFields);
 
       if (data.code) {
@@ -293,16 +284,13 @@ export async function archiveWarehouse(req, warehouseId) {
       const inventoryExists = await Inventory.exists({
         organizationId,
         warehouseId: warehouse._id,
-        $or: [
-          { quantityOnHand: { $gt: 0 } },
-          { quantityReserved: { $gt: 0 } },
-        ],
+        $or: [{ quantityOnHand: { $gt: 0 } }, { quantityReserved: { $gt: 0 } }],
       }).session(session);
 
       if (inventoryExists) {
         throw createHttpError(
           409,
-          "This warehouse contains stock. Transfer or remove its inventory before archiving."
+          "This warehouse contains stock. Transfer or remove its inventory before archiving.",
         );
       }
 
@@ -318,7 +306,7 @@ export async function archiveWarehouse(req, warehouseId) {
         if (!replacement) {
           throw createHttpError(
             409,
-            "Create another active warehouse before archiving the default warehouse."
+            "Create another active warehouse before archiving the default warehouse.",
           );
         }
 

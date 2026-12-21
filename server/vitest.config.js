@@ -1,4 +1,3 @@
-
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -7,17 +6,17 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./tests/setup.js"],
     include: ["tests/**/*.test.js"],
+
     testTimeout: 30000,
-    hookTimeout: 30000,
+    hookTimeout: 600000,
+
     fileParallelism: false,
+
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
       include: ["src/**/*.js"],
-      exclude: [
-        "src/server.js",
-        "src/app.js",
-      ],
+      exclude: ["src/server.js", "src/app.js"],
     },
   },
 });

@@ -137,7 +137,7 @@ export const updateOrganization = async (organizationId, data) => {
       $set: data,
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     },
   );

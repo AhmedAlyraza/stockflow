@@ -1,6 +1,7 @@
-
+import process from "node:process";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
+
 
 let mongoReplicaSet;
 
@@ -8,17 +9,23 @@ process.env.NODE_ENV = "test";
 process.env.PORT = "5001";
 process.env.CLIENT_URL = "http://localhost:5173";
 
+// Pin MongoDB version for consistent test environments.
+process.env.MONGOMS_VERSION = "8.3.18";
+
 process.env.JWT_ACCESS_SECRET =
-  "test-access-secret-which-is-long-enough-for-testing-123456";
+  "stockflow-vitest-access-secret-only-for-automated-tests-2026".padEnd(
+    64,
+    "a",
+  );
 
 process.env.JWT_REFRESH_SECRET =
-  "test-refresh-secret-which-is-different-and-long-enough-123456";
+  "stockflow-vitest-refresh-secret-only-for-automated-tests-2026".padEnd(
+    64,
+    "b",
+  );
 
 process.env.ACCESS_TOKEN_EXPIRES_IN = "15m";
 process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS = "7";
-
-// If your Zod environment schema requires additional variables,
-// define their safe test values here before importing the app.
 
 beforeAll(async () => {
   mongoReplicaSet = await MongoMemoryReplSet.create({
@@ -42,7 +49,9 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
-  await mongoose.disconnect();
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
 
   if (mongoReplicaSet) {
     await mongoReplicaSet.stop();

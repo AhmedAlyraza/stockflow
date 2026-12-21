@@ -24,6 +24,8 @@ import WarehousesPage from "../../pages/warehouses/WarehousesPage";
 import InventoryPage from "../../pages/inventory/InventoryPage";
 import StockAdjustmentPage from "../../pages/inventory/StockAdjustmentPage";
 import StockMovementsPage from "../../pages/inventory/StockMovementsPage";
+import SuppliersPage from "../../pages/suppliers/SuppliersPage";
+import CustomersPage from "../../pages/customers/CustomersPage";
 import PurchaseOrdersPage from "../../features/purchase-orders/pages/PurchaseOrdersPage";
 import ApiTestPage from "../../features/dashboard/pages/ApiTestPage";
 
@@ -78,6 +80,8 @@ const router = createBrowserRouter([
                 path: "/inventory/movements",
                 element: <StockMovementsPage />,
               },
+              { path: "/suppliers", element: <SuppliersPage /> },
+              { path: "/customers", element: <CustomersPage /> },
               {
                 path: "/purchase-orders",
                 element: <PurchaseOrdersPage />,

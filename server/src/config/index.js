@@ -8,6 +8,8 @@ const config = Object.freeze({
     clientUrl: env.CLIENT_URL,
     isProduction: env.NODE_ENV === "production",
     isDevelopment: env.NODE_ENV === "development",
+    isTest: env.NODE_ENV === "test",
+    trustProxy: env.TRUST_PROXY === "true",
   },
 
   database: {
@@ -19,6 +21,11 @@ const config = Object.freeze({
     refreshTokenSecret: env.JWT_REFRESH_SECRET,
     accessTokenExpiresIn: env.ACCESS_TOKEN_EXPIRES_IN,
     refreshTokenExpiresInDays: env.REFRESH_TOKEN_EXPIRES_IN_DAYS,
+  },
+
+  security: {
+    apiRateLimitWindowMs: env.API_RATE_LIMIT_WINDOW_MS,
+    apiRateLimitMax: env.API_RATE_LIMIT_MAX,
   },
 });
 
