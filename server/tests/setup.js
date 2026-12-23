@@ -1,7 +1,6 @@
-import process from "node:process";
+﻿import process from "node:process";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-
 
 let mongoReplicaSet;
 
@@ -9,7 +8,12 @@ process.env.NODE_ENV = "test";
 process.env.PORT = "5001";
 process.env.CLIENT_URL = "http://localhost:5173";
 
-// Pin MongoDB version for consistent test environments.
+// Required by environment validation.
+// Tests use MongoMemoryReplSet for the actual database connection.
+process.env.MONGODB_URI =
+  "mongodb://127.0.0.1:27017/stockflow_test";
+
+// Pin MongoDB version for consistent CI test environments.
 process.env.MONGOMS_VERSION = "8.3.18";
 
 process.env.JWT_ACCESS_SECRET =
